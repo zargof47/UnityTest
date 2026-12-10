@@ -38,7 +38,9 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private TextMeshProUGUI textMeshProUGUI;
 
     public Vector2 moveInput;
-    public Vector3 currentVelocity; 
+    public Vector3 currentVelocity;
+    private Vector3 addVelocity;
+    private Vector3 changedVelocity;
     private Vector3 finalMove;
     public Vector3 impulseVelocity;
 
@@ -46,8 +48,6 @@ public class PlayerController : MonoBehaviour
     private bool isGrounded;
     private bool isSprinting = false;
     private float verticalVelocity;
-
-
 
     private int maxBounces = 5;
     private float skinWidth = 0.015f;
@@ -163,11 +163,12 @@ public class PlayerController : MonoBehaviour
 
         Debug.DrawRay(transform.position, currentVelocity, Color.pink);
         Debug.DrawRay(transform.position, finalMove, Color.blue);
-
-        
+        Debug.DrawRay(transform.position, impulseVelocity, Color.indianRed);
+        Debug.DrawRay(transform.position, transform.forward * 10f, Color.yellow);
 
         Vector3 frameMove = currentVelocity * Time.deltaTime;
-        
+
+
         float distance = frameMove.magnitude + skinWidth;
         RaycastHit hit;
 
@@ -176,21 +177,34 @@ public class PlayerController : MonoBehaviour
         {
             Vector3 leftoverVelocity = currentVelocity.normalized * (hit.distance - skinWidth); //distance to wall in velocity
             Vector3 cutVelocity = currentVelocity - leftoverVelocity;
-            Vector3 projectedVelocity = Vector3.ProjectOnPlane(cutVelocity, hit.normal).normalized * cutVelocity.magnitude;
+            Vector3 projectedVelocity = Vector3.ProjectOnPlane(cutVelocity, hit.normal);
 
-            Debug.Log($"fm: {frameMove}, lv: {leftoverVelocity}, cv: {cutVelocity}, pj: {projectedVelocity}, Cv: {currentVelocity}");
+            //Debug.Log($"fm: {frameMove}, lv: {leftoverVelocity}, cv: {cutVelocity}, pj: {projectedVelocity}, Cv: {currentVelocity}");
             //Debug.Log("hit");
             //Debug.Log(hit.collider);
             currentVelocity = (leftoverVelocity + projectedVelocity);
             //currentVelocity.y = 0f;
+            addVelocity = Vector3.Reflect(addVelocity, hit.normal);
+            currentVelocity += addVelocity;
         }
 
-        //Final movement to apply
-        finalMove = currentVelocity + impulseVelocity;
-        finalMove.y = verticalVelocity + impulseVelocity.y;
+        
+        
+        changedVelocity = finalMove - currentVelocity;
 
-        if (!isGrounded) impulseVelocity = Vector3.Lerp(impulseVelocity, Vector3.zero, 1f - Mathf.Exp(-impulseDecayAir * Time.deltaTime));
-        if (isGrounded) impulseVelocity = Vector3.Lerp(impulseVelocity, Vector3.zero, 1f - Mathf.Exp(-impulseDecay * Time.deltaTime));
+        Debug.Log($"{currentVelocity}, {addVelocity}, {finalMove}");
+        //Final movement to apply
+        //finalMove = currentVelocity + impulseVelocity;
+        //finalMove.y = verticalVelocity + impulseVelocity.y;
+
+        finalMove = currentVelocity;
+        finalMove.y = verticalVelocity;
+
+        if (!isGrounded) addVelocity = Vector3.Lerp(addVelocity, Vector3.zero, 1f - Mathf.Exp(-impulseDecayAir * Time.deltaTime));
+        if (isGrounded) addVelocity = Vector3.Lerp(addVelocity, Vector3.zero, 1f - Mathf.Exp(-impulseDecay * Time.deltaTime));
+
+        //if (!isGrounded) speed = Mathf.Lerp(speed, 16f, 1f - Mathf.Exp(-impulseDecayAir * Time.deltaTime));
+        //if (isGrounded) speed = Mathf.Lerp(speed, 16f, 1f - Mathf.Exp(-impulseDecay * Time.deltaTime));
 
         characterController.Move((finalMove) * Time.deltaTime);
 
@@ -210,7 +224,7 @@ public class PlayerController : MonoBehaviour
                 if (accel > addSpeed) accel = addSpeed;
                 accel = Mathf.Min(addSpeed, accel); //apply the smaller change if any
                 currentVelocity += direction * accel; //add to velocity
-            }
+        }
 
             //Debug.Log($"CurrentVelocity: {currentSpeed}, {currentVelocity}, {finalMove}");
         }
@@ -241,68 +255,20 @@ public class PlayerController : MonoBehaviour
 
     public Vector3 AddImpulse(Vector3 direction, float force)
     {
-        Debug.Log("AddImpulse");
+        //Debug.Log("AddImpulse");
 
         Vector3 impulseAmount = direction * force;
 
         return impulseAmount;
     }
-
-
-
-
-    /*private Vector3 CollideAndSlide(Vector3 velocity, Vector3 position, int depth, bool gravityPass, Vector3 initialVelocity)
+    public void AddImpulse2(Vector3 direction, float force)
     {
-        if (depth >= maxBounces)
-        {
-            return Vector3.zero;
-        }
+        //Debug.Log("AddImpulse");
+        
 
-        float distance = velocity.magnitude + skinWidth;
-
-        RaycastHit hit;
-        if (Physics.SphereCast(position, collider.bounds.extents.x, velocity.normalized, out hit, distance))
-        {
-            Vector3 snapToSurface = velocity.normalized * (hit.distance - skinWidth);
-            Vector3 leftoverVelocity = velocity - snapToSurface;
-            float angle = Vector3.Angle(Vector3.up, hit.normal);
-
-            if (snapToSurface.magnitude <= skinWidth)
-            {
-                snapToSurface = Vector3.zero;
-            }
-
-            if (angle < maxSlopeAngle)
-            {
-                if (gravityPass)
-                {
-                    return snapToSurface;
-                }
-                leftoverVelocity = ProjectAndScale(leftoverVelocity, hit.normal);
-            }
-            else
-            {
-                float scale = 1 - Vector3.Dot(
-                    new Vector3(hit.normal.x, 0, hit.normal.z).normalized,
-                    -new Vector3(initialVelocity.x, 0, initialVelocity.z).normalized
-                    );
-
-                leftoverVelocity = ProjectAndScale(leftoverVelocity, hit.normal) * scale;
-            }
-
-
-            return snapToSurface + CollideAndSlide(leftoverVelocity, position + snapToSurface, depth + 1, gravityPass, initialVelocity);
-        }
-
-        return velocity;
+        addVelocity = direction * force;
+        Debug.Log(addVelocity);
+        currentVelocity += new Vector3(addVelocity.x, 0f, addVelocity.z);
+        if (!isGrounded) verticalVelocity += addVelocity.y;
     }
-
-    private Vector3 ProjectAndScale(Vector3 vector, Vector3 normal)
-    {
-        float mag = vector.magnitude;
-        vector = Vector3.ProjectOnPlane(vector, normal).normalized;
-        vector *= mag;
-        return vector;
-    }*/
-
 }

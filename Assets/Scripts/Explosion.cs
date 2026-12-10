@@ -15,15 +15,25 @@ public class Explosion : MonoBehaviour
     private float distance;
     private float t;
 
+    void Awake()
+    {
+        player = GameObject.FindWithTag("Player");
+        playerController = player.GetComponent<PlayerController>();
+    }
+
     void Update()
     {
         direction = (player.transform.position - transform.position).normalized;
         
-        if (Input.GetKeyDown(KeyCode.E) || explode)
+        if (explode)
         {
             Explode();
-            Debug.Log("E pressed");
+            //Debug.Log("E pressed");
+            explode = false;
+            Destroy(gameObject);
         }
+
+        Debug.DrawRay(transform.position, direction * maxRange, Color.green);
     }
 
     public void Explode()
@@ -34,19 +44,20 @@ public class Explosion : MonoBehaviour
         t = Mathf.InverseLerp(maxRange, 0f, distance);
         appliedForce *= t;
 
-        Debug.Log($"proximity percent: {t}%, distance: {distance}, appliedForce: {appliedForce}");
+        //Debug.Log($"proximity percent: {t}%, distance: {distance}, appliedForce: {appliedForce}");
 
         if (Physics.Raycast(transform.position, direction, out RaycastHit hit, maxRange))
         {
             Debug.DrawRay(transform.position, direction * maxRange, Color.green);
             if (hit.collider == player.GetComponent<Collider>())
             {
-                Debug.Log("Hit Player: " + direction + hit.collider);
-                playerController.impulseVelocity = playerController.AddImpulse(direction, appliedForce);
+                //Debug.Log("Hit Player: " + direction + hit.collider);
+                //playerController.impulseVelocity = playerController.AddImpulse(direction, appliedForce);
+                playerController.AddImpulse2(direction, appliedForce);
             }
             else
             {
-                Debug.Log("Hit Something: " + direction + hit.collider);
+                //Debug.Log("Hit Something: " + direction + hit.collider);
                 playerController.impulseVelocity = Vector3.zero;
             }
         }

@@ -37,7 +37,7 @@ public class Launcher : MonoBehaviour
         GameObject gernadeInstance = Instantiate(gernade, firePoint.position, firePoint.rotation);
         gernadeInstance.GetComponent<Rigidbody>().linearVelocity = addVelocity;
         StartCoroutine(fuse(gernadeInstance, fuseTime));
-        
+
     }
     void FixedUpdate()
     {
@@ -50,7 +50,6 @@ public class Launcher : MonoBehaviour
     {
         yield return new WaitForSeconds(fuseTime);
         gernadeInstance.GetComponent<Explosion>().explode = true;
-        yield return new WaitForSeconds(0.1f);
-        Destroy(gernadeInstance);
+        //gernadeInstance.GetComponent<Renderer>().enabled = false;
     }
 }
