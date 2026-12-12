@@ -53,12 +53,12 @@ public class Explosion : MonoBehaviour
             {
                 //Debug.Log("Hit Player: " + direction + hit.collider);
                 //playerController.impulseVelocity = playerController.AddImpulse(direction, appliedForce);
-                playerController.AddImpulse2(direction, appliedForce);
+                playerController.AddImpulse(direction, appliedForce);
             }
             else
             {
                 //Debug.Log("Hit Something: " + direction + hit.collider);
-                playerController.AddImpulse2(direction, 0f);
+                playerController.AddImpulse(direction, 0f);
             }
         }
     }
