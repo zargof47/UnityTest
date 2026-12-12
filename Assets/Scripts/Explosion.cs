@@ -33,7 +33,7 @@ public class Explosion : MonoBehaviour
             Destroy(gameObject);
         }
 
-        Debug.DrawRay(transform.position, direction * maxRange, Color.green);
+        //Debug.DrawRay(transform.position, direction * maxRange, Color.green);
     }
 
     public void Explode()
@@ -58,7 +58,7 @@ public class Explosion : MonoBehaviour
             else
             {
                 //Debug.Log("Hit Something: " + direction + hit.collider);
-                playerController.impulseVelocity = Vector3.zero;
+                playerController.AddImpulse2(direction, 0f);
             }
         }
     }
